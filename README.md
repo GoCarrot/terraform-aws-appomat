@@ -6,7 +6,9 @@ For now, let's just say that appomat configures a number of services and tasks f
 
 ## Rake tasks
 
-To run one-off rake tasks with a service's config, declare a task named `rake`. `omat launch <account> <app>-rake --task '<task>'` finds its launch template by that name, runs the task through the base image's `teak-rake@` unit, and powers the instance off.
+To run one-off rake tasks with a service's config, declare a task named `rake`. `omat launch <account> <app>-rake --run 'systemctl start teak-rake@<task>'` finds its launch template by that name, runs the task through the base image's `teak-rake@` unit, and powers the instance off. Tasks with args or `-` in them need `systemd-escape`; see the omat README.
+
+`--run` launches the template's `$Default` version, which Deployomat sets when a deploy finishes. Add `rake` to the service's deploys and deploy it once before the first run.
 
 ```hcl
 tasks = {
@@ -21,7 +23,7 @@ tasks = {
 }
 ```
 
-The `rake` template does nothing on its own. Launch it without `--task` and the instance just sits there.
+The `rake` template does nothing on its own. Launch it without `--run` and the instance just sits there.
 
 `tasks` is a map, so every task's `dropins` values must share one type shape. A `rake` task with `dropins = {}` next to a `db_migrate` with `{ environment = ..., region = ... }` fails with "attribute types must all match for conversion to map". Give it a dropin with the same vars.
 
