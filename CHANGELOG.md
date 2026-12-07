@@ -2,7 +2,7 @@
 
 DOCS:
 
-* README documents the `rake` task recipe that `omat launch <app>-rake --run` expects, and the `tasks` dropins-shape gotcha it runs into.
+* README documents how to set up a `rake` entry in `tasks` and run a rake task on it with `omat launch <account> <app>-rake --run 'systemctl start teak-rake@<rake-task>'`.
 
 ## 0.1.7
 
