@@ -14,6 +14,20 @@ mock_provider "aws" {
   }
 
   override_data {
+    target = module.tasks["rake"].data.aws_ec2_instance_type.instance-info
+    values = {
+      "supported_architectures" = ["arm64"]
+    }
+  }
+
+  override_data {
+    target = module.tasks["rake"].data.aws_iam_policy_document.allow_ec2_assume
+    values = {
+      "json" = "{}"
+    }
+  }
+
+  override_data {
     target = module.services["sidekiq"].data.aws_ec2_instance_type.instance-info
     values = {
       "supported_architectures" = ["arm64"]
@@ -87,6 +101,28 @@ mock_provider "aws" {
 
   override_data {
     target = module.tasks["db_migrate"].data.aws_ssm_parameters_by_path.core-config
+    values = {
+      names  = ["/test/config/core/config_backup_bucket", "/test/config/core/public_service_subnet_ids"]
+      values = ["configbucket", "subnet-1234"]
+    }
+  }
+
+  override_data {
+    target = module.tasks["rake"].data.aws_ssm_parameter.account-info
+    values = {
+      value = "{\"prefix\":\"/test\"}"
+    }
+  }
+
+  override_data {
+    target = module.tasks["rake"].data.aws_ssm_parameter.organization-prefix
+    values = {
+      value = "test"
+    }
+  }
+
+  override_data {
+    target = module.tasks["rake"].data.aws_ssm_parameters_by_path.core-config
     values = {
       names  = ["/test/config/core/config_backup_bucket", "/test/config/core/public_service_subnet_ids"]
       values = ["configbucket", "subnet-1234"]
@@ -217,6 +253,51 @@ run "with_task" {
   assert {
     condition     = tolist([for tag in module.tasks["db_migrate"].asg.tag : tag if tag.key == "test:max_size"])[0].value == "0"
     error_message = "Expected test:max_size tag to be 0"
+  }
+}
+
+# The recipe in the README: a plain `rake` task next to a task with templated dropins (parsnip's shape).
+run "with_rake_task" {
+  command = plan
+
+  variables {
+    tasks = {
+      db_migrate = {
+        dropins = {
+          "31_db_logs.conf" = { environment = "test", region = "us-east-1" }
+        }
+
+        enabled_services = [
+          "teak-testapp@db_migrate"
+        ]
+      }
+      rake = {
+        permit_dev_access = false
+        # Same value shape as db_migrate's dropins, or var.tasks fails type conversion (see the README).
+        dropins          = { "31_db_logs.conf" = { environment = "test", region = "us-east-1" } }
+        enabled_services = ["datadog-dogstatsd"]
+      }
+    }
+  }
+
+  assert {
+    condition     = module.tasks["rake"].asg.name == "testapp-rake-template"
+    error_message = "Expected the rake task ASG to be named testapp-rake-template, which is what `omat launch <app>-rake` resolves"
+  }
+
+  assert {
+    condition     = tolist([for tag in module.tasks["rake"].asg.tag : tag if tag.key == "test:max_size"])[0].value == "0"
+    error_message = "Expected the rake template to never run instances on its own"
+  }
+
+  assert {
+    condition     = strcontains(base64decode(module.tasks["rake"].launch_template.user_data), "datadog-dogstatsd.service")
+    error_message = "Expected the rake template to enable datadog-dogstatsd"
+  }
+
+  assert {
+    condition     = try(aws_iam_role.extended["rake"].name, null) == null
+    error_message = "Expected the rake task to share the default role, like db_migrate"
   }
 }
 
