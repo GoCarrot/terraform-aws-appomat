@@ -1,3 +1,9 @@
+## Unreleased
+
+DOCS:
+
+* README documents how to add a task.
+
 ## 0.1.7
 
 BUG FIXES:
