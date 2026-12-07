@@ -45,7 +45,7 @@ A rake task with args, or with `-` in its name, needs escaping; see the [cli-o-m
 
 `omat` returns once the instance is launched, before the rake task finishes. The instance runs the command, logs its exit status, and powers off, which terminates it. It does that whether the rake task passed or failed.
 
-To see how it went, look in the CloudWatch log group `/teak/server/<environment>/ancillary/systemd`. The rake task's output is there, followed by `command finished: <command> (exit <status>)`. Exit 0 means the rake task succeeded. If that line is missing, don't assume it did.
+To see how it went, look in the CloudWatch log group `/teak/server/<environment>/ancillary/systemd`. Other instances log there too; this one's stream name starts with `<app>.rake-`. The rake task's output is there, followed by `command finished: <command> (exit <status>)`. Exit 0 means the rake task succeeded. If that line is missing, don't assume it did.
 
 ## Releasing
 
