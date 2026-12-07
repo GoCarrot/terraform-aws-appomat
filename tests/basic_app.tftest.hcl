@@ -273,8 +273,8 @@ run "with_second_task" {
       }
       report = {
         permit_dev_access = false
-        # Same value shape as db_migrate's dropins, or var.tasks fails type conversion (see the README).
-        dropins          = { "31_db_logs.conf" = { environment = "test", region = "us-east-1" } }
+        # db_migrate has a dropin, so this needs one too or var.tasks fails type conversion (see the README).
+        dropins          = { "31_db_logs.conf" = {} }
         enabled_services = ["teak-testapp@report"]
       }
     }
