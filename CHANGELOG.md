@@ -2,7 +2,7 @@
 
 DOCS:
 
-* README documents how to set up a `rake` entry in `tasks` and run a rake task on it with `omat launch <account> <app>-rake --run 'systemctl start teak-rake@<rake-task>'`.
+* README documents how to add a task.
 
 ## 0.1.7
 

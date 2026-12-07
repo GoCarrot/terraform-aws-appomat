@@ -14,14 +14,14 @@ mock_provider "aws" {
   }
 
   override_data {
-    target = module.tasks["rake"].data.aws_ec2_instance_type.instance-info
+    target = module.tasks["report"].data.aws_ec2_instance_type.instance-info
     values = {
       "supported_architectures" = ["arm64"]
     }
   }
 
   override_data {
-    target = module.tasks["rake"].data.aws_iam_policy_document.allow_ec2_assume
+    target = module.tasks["report"].data.aws_iam_policy_document.allow_ec2_assume
     values = {
       "json" = "{}"
     }
@@ -108,21 +108,21 @@ mock_provider "aws" {
   }
 
   override_data {
-    target = module.tasks["rake"].data.aws_ssm_parameter.account-info
+    target = module.tasks["report"].data.aws_ssm_parameter.account-info
     values = {
       value = "{\"prefix\":\"/test\"}"
     }
   }
 
   override_data {
-    target = module.tasks["rake"].data.aws_ssm_parameter.organization-prefix
+    target = module.tasks["report"].data.aws_ssm_parameter.organization-prefix
     values = {
       value = "test"
     }
   }
 
   override_data {
-    target = module.tasks["rake"].data.aws_ssm_parameters_by_path.core-config
+    target = module.tasks["report"].data.aws_ssm_parameters_by_path.core-config
     values = {
       names  = ["/test/config/core/config_backup_bucket", "/test/config/core/public_service_subnet_ids"]
       values = ["configbucket", "subnet-1234"]
@@ -256,8 +256,8 @@ run "with_task" {
   }
 }
 
-# The recipe in the README: a plain `rake` task next to a task with templated dropins (parsnip's shape).
-run "with_rake_task" {
+# A second task that has no use for dropins, next to one with templated dropins.
+run "with_second_task" {
   command = plan
 
   variables {
@@ -271,33 +271,33 @@ run "with_rake_task" {
           "teak-testapp@db_migrate"
         ]
       }
-      rake = {
+      report = {
         permit_dev_access = false
         # Same value shape as db_migrate's dropins, or var.tasks fails type conversion (see the README).
         dropins          = { "31_db_logs.conf" = { environment = "test", region = "us-east-1" } }
-        enabled_services = ["datadog-dogstatsd"]
+        enabled_services = ["teak-testapp@report"]
       }
     }
   }
 
   assert {
-    condition     = module.tasks["rake"].asg.name == "testapp-rake-template"
-    error_message = "Expected the rake task ASG to be named testapp-rake-template, which is what `omat launch <app>-rake` resolves"
+    condition     = module.tasks["report"].asg.name == "testapp-report-template"
+    error_message = "Expected the task ASG to be named testapp-report-template"
   }
 
   assert {
-    condition     = tolist([for tag in module.tasks["rake"].asg.tag : tag if tag.key == "test:max_size"])[0].value == "0"
-    error_message = "Expected the rake template to never run instances on its own"
+    condition     = tolist([for tag in module.tasks["report"].asg.tag : tag if tag.key == "test:max_size"])[0].value == "0"
+    error_message = "Expected the task to never run instances on its own"
   }
 
   assert {
-    condition     = strcontains(base64decode(module.tasks["rake"].launch_template.user_data), "datadog-dogstatsd.service")
-    error_message = "Expected the rake template to enable datadog-dogstatsd"
+    condition     = strcontains(base64decode(module.tasks["report"].launch_template.user_data), "teak-testapp@report.service")
+    error_message = "Expected the task template to enable its services"
   }
 
   assert {
-    condition     = try(aws_iam_role.extended["rake"].name, null) == null
-    error_message = "Expected the rake task to share the default role, like db_migrate"
+    condition     = try(aws_iam_role.extended["report"].name, null) == null
+    error_message = "Expected a task with no policies or tags to share the default role"
   }
 }
 
